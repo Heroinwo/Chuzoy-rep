@@ -16,7 +16,7 @@ and every finding stays bound to the assets and HTTP traffic that prove it.
 [![Go](https://img.shields.io/github/go-mod/go-version/BaaRai/ARTEX?color=6b34db)](go.mod)
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/VKyvMTcgXh)
 
-[Quick start](#quick-start) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Install](#installation) · [Configuration](#configuration) · [Security](SECURITY.md)
+[Quick start](#quick-start) · [Install guide](INSTALL.md) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Installation](#installation) · [Configuration](#configuration) · [Security](SECURITY.md)
 
 [![Join us on Discord](https://img.shields.io/badge/JOIN%20US%20ON-DISCORD-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/VKyvMTcgXh)
 
@@ -42,6 +42,9 @@ justify it, and every autonomous action passes through scope rules, approval gat
   your own Anthropic/OpenAI-compatible endpoint, or a local Ollama.
 
 ---
+
+> **Installing ARTEX for the first time?** [INSTALL.md](INSTALL.md) has the three-command Docker
+> setup, the first login with the setup token, and fixes for the most common installation errors.
 
 ## Quick start
 
@@ -532,6 +535,8 @@ gh attestation verify <zip> --repo BaaRai/ARTEX   # built by this repository's r
 
 ### Option 4: build the single binary from source
 
+Requires Node.js >= 20.9 (Node 22 LTS recommended; the frontend uses Next.js 16) and Go. `./build.sh` checks the Node version up front.
+
 ```bash
 cd web && npm ci && npm run build:static && cd ..
 cp -r web/out server/webui/dist
@@ -600,7 +605,13 @@ bearer-token authentication. Enter the gateway's base URL (for example,
 in **Bearer token**. If required, enter static headers as one `Name: Value` per line
 in **Custom gateway headers**. ARTEX adds `/model/{model}/invoke` (or
 `/invoke-with-response-stream`), sends `anthropic_version: bedrock-2023-05-31`,
-and decodes Bedrock's binary event stream. Enter the model ID manually; this
+and decodes Bedrock's binary event stream. InvokeModel may return either an
+Anthropic message or an OpenAI chat completion (`choices[].message.content`,
+with reasoning in `message.reasoning`); ARTEX adapts the chat completion into
+the same message shape, including when it arrives as `chat.completion.chunk`
+frames. If the gateway rejects the Anthropic request body with HTTP 400, ARTEX
+retries once with an OpenAI chat-completion body and keeps that format for later
+requests. Enter the model ID manually; this
 gateway format does not have a model-list operation. The token and custom header
 values are encrypted in the database and are write-only in the UI. Editing the
 gateway URL requires re-entering the token, so saved credentials cannot be sent
