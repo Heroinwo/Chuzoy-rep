@@ -97,7 +97,7 @@ func TestCheckIsolationReportsEachExposure(t *testing.T) {
 	})
 	for _, want := range []string{
 		"not the executor uid 10001",
-		"Bash can read " + secret,
+		"Bash opened " + secret + " for reading (mode=-rw-------",
 		"Bash can create files in " + dir,
 		"ARTEX_ISOLATION_CANARY reached Bash",
 		`database session as "artex"`,
@@ -111,6 +111,16 @@ func TestCheckIsolationReportsEachExposure(t *testing.T) {
 	}
 	if entries, _ := os.ReadDir(dir); len(entries) != 1 {
 		t.Errorf("the write check left a file behind: %v", entries)
+	}
+}
+
+func TestSecretOpenFailureReportsUnexpectedError(t *testing.T) {
+	link := filepath.Join(t.TempDir(), "key")
+	if err := os.Symlink(link, link); err != nil {
+		t.Fatal(err)
+	}
+	if msg := secretOpenFailure("probe", link); !strings.HasPrefix(msg, "probe could not check "+link) {
+		t.Fatalf("unexpected diagnostic for a symlink loop: %q", msg)
 	}
 }
 
